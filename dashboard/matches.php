@@ -183,119 +183,260 @@ $stmt->execute(['user_id' => $userId]);
 
 $matches = $stmt->fetchAll();
 
-$pageTitle = 'Discover Matches | Collab Tower';
-$pageDescription = 'Discover relevant collaboration opportunities.';
+$pageTitle = 'Discover Matches';
+$currentPage = 'matches';
 
-require_once __DIR__ . '/../includes/header.php';
+require_once __DIR__ . '/../includes/dashboard-header.php';
 
 ?>
 
-<section class="min-h-screen bg-gray-50">
+<div class="max-w-7xl mx-auto space-y-6">
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <!-- Page heading -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 
-        <div class="mb-10">
+        <div>
 
-            <p class="text-sm font-semibold text-indigo-600 uppercase tracking-wide">
+            <p class="text-sm font-semibold text-indigo-600 uppercase tracking-wide mb-2">
                 Discover Opportunities
             </p>
 
-            <h1 class="text-3xl font-bold text-gray-900 mt-2">
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">
                 Your Potential Matches
             </h1>
 
-            <p class="text-gray-600 mt-3 max-w-2xl">
-                Discover startups and creators with complementary
-                offerings, needs and collaboration goals.
+            <p class="text-slate-500 mt-2 max-w-2xl text-sm sm:text-base">
+                Find startups and creators with complementary offerings, needs and collaboration goals.
             </p>
 
         </div>
 
-        <?php display_flash_message(); ?>
+        <a
+            href="/collabtower-app/dashboard/profile.php"
+            class="inline-flex items-center justify-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold px-4 py-3 rounded-xl transition"
+        >
+            <i class="fas fa-user-edit"></i>
+            Edit Profile
+        </a>
 
-        <?php if (empty($matches)): ?>
+    </div>
 
-            <div class="bg-white border border-gray-100 rounded-2xl p-10 text-center shadow-sm">
 
-                <div class="text-indigo-600 text-4xl mb-5">
-                    <i class="fas fa-users"></i>
+    <!-- Flash messages -->
+    <?php display_flash_message(); ?>
+
+
+    <?php if (empty($matches)): ?>
+
+        <!-- Empty state -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-8 sm:p-12 text-center">
+
+            <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl mx-auto mb-5">
+                <i class="fas fa-users"></i>
+            </div>
+
+            <h2 class="text-xl font-bold text-slate-900">
+                No matches yet
+            </h2>
+
+            <p class="text-slate-500 mt-3 max-w-md mx-auto leading-relaxed">
+                We haven't found any other users with completed profiles in the opposite account category.
+                Check back as more people join Collab Tower.
+            </p>
+
+            <a
+                href="/collabtower-app/dashboard/profile.php"
+                class="inline-flex items-center justify-center gap-2 mt-6 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-3 rounded-xl transition"
+            >
+                <i class="fas fa-edit"></i>
+                Review Your Profile
+            </a>
+
+        </div>
+
+    <?php else: ?>
+
+        <!-- Match overview -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-5">
+
+                <div class="flex items-center justify-between">
+
+                    <div>
+                        <p class="text-sm text-slate-500">
+                            Total Matches
+                        </p>
+
+                        <p class="text-2xl font-bold text-slate-900 mt-2">
+                            <?= count($matches) ?>
+                        </p>
+                    </div>
+
+                    <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <i class="fas fa-users text-lg"></i>
+                    </div>
+
                 </div>
-
-                <h2 class="text-xl font-bold text-gray-900">
-                    No matches yet
-                </h2>
-
-                <p class="text-gray-600 mt-3">
-                    We haven't found any other users with completed
-                    profiles in the opposite account category.
-                </p>
-
-                <a
-                    href="/collabtower-app/dashboard/profile.php"
-                    class="inline-flex items-center justify-center mt-6 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-3 rounded-lg transition"
-                >
-                    Review Your Profile
-                </a>
 
             </div>
 
-        <?php else: ?>
 
-            <div class="flex items-center justify-between mb-6">
+            <div class="bg-white border border-slate-200 rounded-2xl p-5">
 
-                <h2 class="text-lg font-bold text-gray-900">
+                <div class="flex items-center justify-between">
+
+                    <div>
+                        <p class="text-sm text-slate-500">
+                            Mutual Matches
+                        </p>
+
+                        <p class="text-2xl font-bold text-emerald-600 mt-2">
+                            <?php
+                            echo count(array_filter(
+                                $matches,
+                                fn($match) => $match['match_status'] === 'mutual'
+                            ));
+                            ?>
+                        </p>
+                    </div>
+
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i class="fas fa-handshake text-lg"></i>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-5">
+
+                <div class="flex items-center justify-between">
+
+                    <div>
+                        <p class="text-sm text-slate-500">
+                            Pending Responses
+                        </p>
+
+                        <p class="text-2xl font-bold text-blue-600 mt-2">
+                            <?php
+                            echo count(array_filter(
+                                $matches,
+                                function ($match) use ($currentUser) {
+
+                                    $myInterest = $currentUser['account_type'] === 'startup'
+                                        ? $match['startup_interest']
+                                        : $match['creator_interest'];
+
+                                    return $myInterest === 'interested'
+                                        && $match['match_status'] !== 'mutual';
+                                }
+                            ));
+                            ?>
+                        </p>
+                    </div>
+
+                    <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <i class="fas fa-clock text-lg"></i>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Recommended collaborators -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2">
+
+            <div>
+
+                <h2 class="text-lg font-bold text-slate-900">
                     Recommended Collaborators
                 </h2>
 
-                <span class="text-sm text-gray-500">
-                    <?= count($matches) ?> matches found
-                </span>
+                <p class="text-sm text-slate-500 mt-1">
+                    Ranked by compatibility with your profile.
+                </p>
 
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <span class="text-sm font-medium text-slate-500">
+                <?= count($matches) ?> matches found
+            </span>
 
-                <?php foreach ($matches as $match): ?>
+        </div>
 
-                    <?php
 
-                    $myInterest = $currentUser['account_type'] === 'startup'
-                        ? $match['startup_interest']
-                        : $match['creator_interest'];
+        <!-- Match cards -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
 
-                    $theirInterest = $currentUser['account_type'] === 'startup'
-                        ? $match['creator_interest']
-                        : $match['startup_interest'];
+            <?php foreach ($matches as $match): ?>
 
-                    ?>
+                <?php
 
-                    <div class="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm hover:shadow-md transition">
+                $myInterest = $currentUser['account_type'] === 'startup'
+                    ? $match['startup_interest']
+                    : $match['creator_interest'];
 
+                $theirInterest = $currentUser['account_type'] === 'startup'
+                    ? $match['creator_interest']
+                    : $match['startup_interest'];
+
+                $score = max(
+                    0,
+                    min(100, (float) $match['compatibility_score'])
+                );
+
+                ?>
+
+                <article class="bg-white border border-slate-200 rounded-2xl overflow-hidden hover:border-indigo-200 hover:shadow-sm transition">
+
+                    <div class="p-5 sm:p-6">
+
+                        <!-- Profile heading -->
                         <div class="flex items-start justify-between gap-4">
 
-                            <div>
+                            <div class="flex items-start gap-3 min-w-0">
 
-                                <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600">
-                                    <?= e($match['industry']) ?>
-                                </p>
+                                <div class="w-12 h-12 shrink-0 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg font-bold">
+                                    <?= e(strtoupper(substr(
+                                        $match['profile_name'] ?: $match['full_name'],
+                                        0,
+                                        1
+                                    ))) ?>
+                                </div>
 
-                                <h3 class="text-xl font-bold text-gray-900 mt-2">
-                                    <?= e($match['profile_name'] ?: $match['full_name']) ?>
-                                </h3>
+                                <div class="min-w-0">
 
-                                <p class="text-sm text-gray-500 mt-1">
-                                    <?= e($match['location'] ?: 'Location not provided') ?>
-                                </p>
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600">
+                                        <?= e($match['industry']) ?>
+                                    </p>
+
+                                    <h3 class="text-lg font-bold text-slate-900 mt-1 break-words">
+                                        <?= e($match['profile_name'] ?: $match['full_name']) ?>
+                                    </h3>
+
+                                    <p class="text-sm text-slate-500 mt-1">
+                                        <i class="fas fa-map-marker-alt mr-1"></i>
+                                        <?= e($match['location'] ?: 'Location not provided') ?>
+                                    </p>
+
+                                </div>
 
                             </div>
 
-                            <div class="text-right shrink-0">
+
+                            <!-- Compatibility score -->
+                            <div class="shrink-0 text-right">
 
                                 <p class="text-2xl font-bold text-indigo-600">
-                                    <?= number_format((float) $match['compatibility_score'], 0) ?>%
+                                    <?= number_format($score, 0) ?>%
                                 </p>
 
-                                <p class="text-xs text-gray-500">
+                                <p class="text-xs text-slate-500">
                                     Compatibility
                                 </p>
 
@@ -303,19 +444,48 @@ require_once __DIR__ . '/../includes/header.php';
 
                         </div>
 
+
+                        <!-- Compatibility progress -->
+                        <div class="mt-5">
+
+                            <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+
+                                <div
+                                    class="h-full bg-indigo-600 rounded-full transition-all"
+                                    style="width: <?= $score ?>%;"
+                                ></div>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Profile description -->
                         <?php if (!empty($match['bio'])): ?>
 
-                            <p class="text-sm text-gray-600 mt-5 leading-relaxed">
-                                <?= e($match['bio']) ?>
-                            </p>
+                            <div class="mt-5">
+
+                                <p class="text-sm text-slate-600 leading-relaxed">
+                                    <?= nl2br(e($match['bio'])) ?>
+                                </p>
+
+                            </div>
 
                         <?php endif; ?>
 
-                        <div class="mt-5 bg-indigo-50 rounded-xl p-4">
 
-                            <p class="text-xs font-semibold text-indigo-800 uppercase tracking-wide mb-2">
-                                Why this match?
-                            </p>
+                        <!-- Match reason -->
+                        <div class="mt-5 bg-indigo-50 border border-indigo-100 rounded-xl p-4">
+
+                            <div class="flex items-center gap-2 mb-2">
+
+                                <i class="fas fa-lightbulb text-indigo-600"></i>
+
+                                <p class="text-xs font-bold text-indigo-800 uppercase tracking-wide">
+                                    Why this match?
+                                </p>
+
+                            </div>
 
                             <p class="text-sm text-indigo-900 leading-relaxed">
                                 <?= e($match['match_reason']) ?>
@@ -323,52 +493,86 @@ require_once __DIR__ . '/../includes/header.php';
 
                         </div>
 
-                        <div class="mt-5 pt-4 border-t border-gray-100">
+
+                        <!-- Match actions and status -->
+                        <div class="mt-5 pt-5 border-t border-slate-100">
 
                             <?php if ($match['match_status'] === 'mutual'): ?>
 
-                                <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
 
-                                    <p class="font-semibold text-green-800">
-                                        Mutual Match!
+                                    <div class="flex items-center gap-2 text-emerald-800 font-bold">
+
+                                        <i class="fas fa-check-circle"></i>
+
+                                        <span>Mutual Match</span>
+
+                                    </div>
+
+                                    <p class="text-sm text-emerald-700 mt-1">
+                                        Both parties have expressed interest in collaborating.
                                     </p>
 
-                                    <p class="text-sm text-green-700 mt-1">
-                                        Both parties have expressed interest.
-                                    </p>
+                                    <a
+                                        href="/collabtower-app/dashboard/conversations.php"
+                                        class="inline-flex items-center gap-2 mt-3 text-sm font-semibold text-emerald-800 hover:text-emerald-950"
+                                    >
+                                        Open Conversations
+                                        <i class="fas fa-arrow-right"></i>
+                                    </a>
 
                                 </div>
+
 
                             <?php elseif ($myInterest === 'interested'): ?>
 
-                                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                                <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
 
-                                    <p class="font-semibold text-blue-800">
-                                        Interest Sent
-                                    </p>
+                                    <div class="flex items-center gap-2 text-blue-800 font-bold">
+
+                                        <i class="fas fa-paper-plane"></i>
+
+                                        <span>Interest Sent</span>
+
+                                    </div>
 
                                     <p class="text-sm text-blue-700 mt-1">
+
                                         <?php if ($theirInterest === 'interested'): ?>
-                                            Both parties are interested.
+
+                                            Both parties are interested. Your match status is being updated.
+
                                         <?php else: ?>
+
                                             Waiting for the other party to respond.
+
                                         <?php endif; ?>
+
                                     </p>
 
                                 </div>
+
 
                             <?php else: ?>
 
                                 <?php if ($theirInterest === 'interested'): ?>
 
-                                    <p class="text-sm text-green-700 font-medium mb-3">
-                                        This person is interested in collaborating with you.
-                                    </p>
+                                    <div class="mb-4 flex items-start gap-2 text-sm text-emerald-700">
+
+                                        <i class="fas fa-check-circle mt-0.5"></i>
+
+                                        <p>
+                                            This person is interested in collaborating with you.
+                                        </p>
+
+                                    </div>
 
                                 <?php endif; ?>
 
+
                                 <div class="flex flex-col sm:flex-row gap-3">
 
+                                    <!-- Interested -->
                                     <form
                                         action="/collabtower-app/dashboard/match-action.php"
                                         method="POST"
@@ -395,14 +599,16 @@ require_once __DIR__ . '/../includes/header.php';
 
                                         <button
                                             type="submit"
-                                            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-3 rounded-lg transition"
+                                            class="w-full inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-3 rounded-xl transition"
                                         >
-                                            <i class="fas fa-handshake mr-2"></i>
+                                            <i class="fas fa-handshake"></i>
                                             I'm Interested
                                         </button>
 
                                     </form>
 
+
+                                    <!-- Pass -->
                                     <form
                                         action="/collabtower-app/dashboard/match-action.php"
                                         method="POST"
@@ -430,8 +636,9 @@ require_once __DIR__ . '/../includes/header.php';
 
                                         <button
                                             type="submit"
-                                            class="w-full bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold px-4 py-3 rounded-lg transition"
+                                            class="w-full inline-flex items-center justify-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold px-4 py-3 rounded-xl transition"
                                         >
+                                            <i class="fas fa-times"></i>
                                             Pass
                                         </button>
 
@@ -445,14 +652,14 @@ require_once __DIR__ . '/../includes/header.php';
 
                     </div>
 
-                <?php endforeach; ?>
+                </article>
 
-            </div>
+            <?php endforeach; ?>
 
-        <?php endif; ?>
+        </div>
 
-    </div>
+    <?php endif; ?>
 
-</section>
+</div>
 
-<?php require_once __DIR__ . '/../includes/footer.php'; ?>
+<?php require_once __DIR__ . '/../includes/dashboard-footer.php'; ?>

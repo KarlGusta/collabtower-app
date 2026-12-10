@@ -114,6 +114,12 @@ $navigation = [
     >
 
     <link rel="stylesheet" href="/collabtower-app/assets/css/style.css">
+
+    <style>
+        body {
+            font-family: 'Bricolage Grotesque', sans-serif;
+        }
+    </style>
 </head>
 
 <body class="font-sans bg-[#f6f8fc] text-slate-800 antialiased">
@@ -157,6 +163,7 @@ $navigation = [
 
         </div>
 
+
         <!-- Main Action -->
         <div class="px-5 py-6">
 
@@ -169,6 +176,7 @@ $navigation = [
             </a>
 
         </div>
+
 
         <!-- Navigation -->
         <div class="px-4">
@@ -220,6 +228,7 @@ $navigation = [
 
         </div>
 
+
         <!-- Account Section -->
         <div class="mt-auto p-4 border-t border-slate-100">
 
@@ -255,13 +264,15 @@ $navigation = [
 
     </aside>
 
+
     <!-- Main Workspace -->
     <div class="flex-1 min-w-0">
 
         <!-- Top Navigation -->
-        <header class="sticky top-0 z-30 h-20 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between gap-4">
+        <header class="sticky top-0 z-30 min-h-20 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
 
-            <div class="flex items-center gap-4">
+            <!-- Left Section -->
+            <div class="flex items-center gap-4 shrink-0">
 
                 <button
                     id="dashboard-menu-button"
@@ -285,7 +296,35 @@ $navigation = [
 
             </div>
 
-            <div class="flex items-center gap-3 sm:gap-5">
+
+            <!-- Global Search -->
+            <form
+                action="/collabtower-app/dashboard/search.php"
+                method="GET"
+                class="flex-1 max-w-xl"
+                role="search"
+            >
+
+                <div class="relative">
+
+                    <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+
+                    <input
+                        type="search"
+                        name="q"
+                        placeholder="Search matches and conversations..."
+                        aria-label="Search matches and conversations"
+                        class="w-full bg-slate-100 hover:bg-slate-50 focus:bg-white border border-transparent focus:border-brand-500 rounded-xl pl-11 pr-4 py-3 text-sm outline-none focus:ring-4 focus:ring-brand-100 transition"
+                        autocomplete="off"
+                    >
+
+                </div>
+
+            </form>
+
+
+            <!-- Right Section -->
+            <div class="flex items-center gap-2 sm:gap-4 shrink-0">
 
                 <a
                     href="/collabtower-app/dashboard/notifications.php"
@@ -304,6 +343,7 @@ $navigation = [
 
                 </a>
 
+
                 <a
                     href="/collabtower-app/dashboard/profile.php"
                     class="flex items-center gap-2"
@@ -314,7 +354,7 @@ $navigation = [
                         <?= e(strtoupper(substr($dashboardUser['full_name'], 0, 1))) ?>
                     </div>
 
-                    <span class="hidden md:block text-sm font-semibold text-slate-700">
+                    <span class="hidden xl:block text-sm font-semibold text-slate-700">
                         <?= e($dashboardUser['full_name']) ?>
                     </span>
 
@@ -323,6 +363,7 @@ $navigation = [
             </div>
 
         </header>
+
 
         <!-- Page Content -->
         <main class="p-4 sm:p-6 lg:p-8">

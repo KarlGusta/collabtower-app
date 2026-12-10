@@ -55,6 +55,14 @@ $stmt = $pdo->prepare(
         ) AS latest_message_date,
 
         (
+            SELECT sender_id
+            FROM messages
+            WHERE conversation_id = c.id
+            ORDER BY created_at DESC, id DESC
+            LIMIT 1
+        ) AS latest_sender_id,
+
+        (
             SELECT COUNT(*)
             FROM messages
             WHERE conversation_id = c.id
@@ -105,172 +113,325 @@ $stmt->execute([
 
 $conversations = $stmt->fetchAll();
 
-$pageTitle = 'Conversations | Collab Tower';
-$pageDescription = 'Connect with your mutual collaboration matches.';
+$pageTitle = 'Conversations';
 
-require_once __DIR__ . '/../includes/header.php';
+require_once __DIR__ . '/../includes/dashboard-header.php';
 
 ?>
 
-<section class="min-h-screen bg-gray-50">
+<div class="max-w-7xl mx-auto">
 
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <?php display_flash_message(); ?>
 
-        <?php display_flash_message(); ?>
+    <!-- Page Heading -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-7">
 
-        <div class="mb-8">
+        <div>
 
-            <a
-                href="/collabtower-app/dashboard/home.php"
-                class="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
-            >
-                <i class="fas fa-arrow-left mr-2"></i>
-                Back to Dashboard
-            </a>
+            <p class="text-sm font-semibold text-brand-600 uppercase tracking-wide">
+                Workspace
+            </p>
 
-            <h1 class="text-3xl font-bold text-gray-900 mt-5">
-                Your Conversations
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">
+                Conversations
             </h1>
 
-            <p class="text-gray-600 mt-2">
-                Connect with startups and creators who have mutually expressed interest in working with you.
+            <p class="text-sm text-slate-500 mt-2">
+                Your conversations with mutual collaboration matches.
             </p>
 
         </div>
 
-        <div class="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
+        <a
+            href="/collabtower-app/dashboard/matches.php"
+            class="inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-semibold px-5 py-3 rounded-xl transition"
+        >
+            <i class="fas fa-plus"></i>
+            Find Collaborators
+        </a>
 
-            <div class="px-6 py-5 border-b border-gray-100">
+    </div>
 
-                <h2 class="font-bold text-gray-900">
-                    Mutual Connections
-                </h2>
+    <!-- Inbox Container -->
+    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
 
-                <p class="text-sm text-gray-500 mt-1">
-                    <?= count($conversations) ?> conversations
+        <!-- Inbox Header -->
+        <div class="px-5 sm:px-7 py-5 border-b border-slate-200">
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+
+                <div>
+
+                    <div class="flex items-center gap-3">
+
+                        <h2 class="text-lg font-bold text-slate-900">
+                            Your Inbox
+                        </h2>
+
+                        <span class="bg-brand-50 text-brand-700 text-xs font-bold px-3 py-1 rounded-full">
+                            <?= count($conversations) ?>
+                            <?= count($conversations) === 1 ? 'conversation' : 'conversations' ?>
+                        </span>
+
+                    </div>
+
+                    <p class="text-sm text-slate-500 mt-1">
+                        Messages from people who want to collaborate with you.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <!-- Search -->
+            <div class="relative mt-5">
+
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+
+                <input
+                    type="search"
+                    id="conversation-search"
+                    placeholder="Search conversations..."
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-4 py-3 text-sm outline-none focus:bg-white focus:border-brand-400 focus:ring-2 focus:ring-brand-100 transition"
+                >
+
+            </div>
+
+        </div>
+
+        <!-- Conversation List Header -->
+        <div class="hidden sm:flex items-center justify-between px-7 py-3 bg-slate-50 border-b border-slate-100">
+
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                All conversations
+            </p>
+
+            <p class="text-xs text-slate-400">
+                Recent activity
+            </p>
+
+        </div>
+
+        <?php if (empty($conversations)): ?>
+
+            <!-- Empty State -->
+            <div class="px-6 py-20 text-center">
+
+                <div class="w-16 h-16 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto mb-5">
+
+                    <i class="fas fa-inbox text-2xl"></i>
+
+                </div>
+
+                <h3 class="text-xl font-bold text-slate-900">
+                    Your inbox is empty
+                </h3>
+
+                <p class="text-sm text-slate-500 max-w-md mx-auto mt-2 leading-relaxed">
+                    Your conversations will appear here when you and another startup or creator mutually express interest in collaborating.
+                </p>
+
+                <a
+                    href="/collabtower-app/dashboard/matches.php"
+                    class="inline-flex items-center gap-2 mt-7 bg-brand-600 hover:bg-brand-700 text-white font-semibold px-6 py-3 rounded-xl transition"
+                >
+                    <i class="fas fa-users"></i>
+                    Discover Matches
+                </a>
+
+            </div>
+
+        <?php else: ?>
+
+            <!-- Conversation Rows -->
+            <div id="conversation-list" class="divide-y divide-slate-100">
+
+                <?php foreach ($conversations as $conversation): ?>
+
+                    <?php
+
+                    $displayName = $conversation['profile_name']
+                        ?: $conversation['full_name'];
+
+                    $unreadCount = (int) $conversation['unread_count'];
+
+                    $isUnread = $unreadCount > 0;
+
+                    $latestMessage = $conversation['latest_message']
+                        ?: 'Start your conversation...';
+
+                    $latestDate = $conversation['latest_message_date'];
+
+                    $messageTime = $latestDate
+                        ? date(
+                            date('Y-m-d') === date('Y-m-d', strtotime($latestDate))
+                                ? 'g:i A'
+                                : 'M j',
+                            strtotime($latestDate)
+                        )
+                        : '';
+
+                    $searchText = strtolower(
+                        $displayName . ' ' .
+                        $conversation['full_name'] . ' ' .
+                        $conversation['account_type'] . ' ' .
+                        $latestMessage
+                    );
+
+                    ?>
+
+                    <a
+                        href="/collabtower-app/dashboard/chat.php?id=<?= (int) $conversation['conversation_id'] ?>"
+                        class="conversation-row flex items-center gap-3 sm:gap-4 px-4 sm:px-7 py-5 hover:bg-slate-50 transition group"
+                        data-search="<?= e($searchText) ?>"
+                    >
+
+                        <!-- Avatar -->
+                        <div class="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-lg flex-shrink-0">
+
+                            <?= e(strtoupper(substr($conversation['full_name'], 0, 1))) ?>
+
+                        </div>
+
+                        <!-- Conversation Details -->
+                        <div class="flex-1 min-w-0">
+
+                            <div class="flex flex-wrap items-center gap-2">
+
+                                <h3 class="text-sm sm:text-base <?= $isUnread ? 'font-extrabold text-slate-900' : 'font-semibold text-slate-800' ?> truncate">
+
+                                    <?= e($displayName) ?>
+
+                                </h3>
+
+                                <span class="hidden sm:inline-flex text-xs bg-green-50 text-green-700 px-2 py-1 rounded-full font-semibold">
+                                    Mutual Match
+                                </span>
+
+                            </div>
+
+                            <div class="flex items-center gap-2 mt-1">
+
+                                <span class="text-xs text-slate-500 capitalize">
+                                    <?= e($conversation['account_type']) ?>
+                                </span>
+
+                                <span class="text-slate-300 text-xs">
+                                    &bull;
+                                </span>
+
+                                <span class="text-xs text-slate-400">
+                                    Connected
+                                </span>
+
+                            </div>
+
+                            <p class="text-sm <?= $isUnread ? 'font-semibold text-slate-700' : 'text-slate-500' ?> mt-2 truncate">
+
+                                <?= e($latestMessage) ?>
+
+                            </p>
+
+                        </div>
+
+                        <!-- Date and Unread Count -->
+                        <div class="flex flex-col items-end gap-2 flex-shrink-0">
+
+                            <span class="text-xs <?= $isUnread ? 'font-bold text-brand-600' : 'text-slate-400' ?>">
+                                <?= e($messageTime) ?>
+                            </span>
+
+                            <?php if ($isUnread): ?>
+
+                                <span class="bg-brand-600 text-white text-xs font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center">
+                                    <?= $unreadCount > 99 ? '99+' : $unreadCount ?>
+                                </span>
+
+                            <?php else: ?>
+
+                                <i class="fas fa-chevron-right text-slate-300 text-xs group-hover:text-brand-600 transition"></i>
+
+                            <?php endif; ?>
+
+                        </div>
+
+                    </a>
+
+                <?php endforeach; ?>
+
+            </div>
+
+            <!-- No Search Results -->
+            <div id="no-search-results" class="hidden px-6 py-14 text-center">
+
+                <i class="fas fa-search text-2xl text-slate-300"></i>
+
+                <h3 class="font-bold text-slate-800 mt-4">
+                    No conversations found
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-1">
+                    Try searching with a different name or message.
                 </p>
 
             </div>
 
-            <?php if (empty($conversations)): ?>
-
-                <div class="px-6 py-16 text-center">
-
-                    <div class="w-16 h-16 rounded-full bg-indigo-50 flex items-center justify-center mx-auto mb-5">
-
-                        <i class="fas fa-comments text-2xl text-indigo-600"></i>
-
-                    </div>
-
-                    <h3 class="text-lg font-bold text-gray-900">
-                        No conversations yet
-                    </h3>
-
-                    <p class="text-sm text-gray-600 max-w-md mx-auto mt-2">
-                        When you and another user both express interest in working together, your conversation will appear here.
-                    </p>
-
-                    <a
-                        href="/collabtower-app/dashboard/matches.php"
-                        class="inline-flex items-center gap-2 mt-6 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-3 rounded-lg transition"
-                    >
-                        <i class="fas fa-users"></i>
-                        Discover Matches
-                    </a>
-
-                </div>
-
-            <?php else: ?>
-
-                <div class="divide-y divide-gray-100">
-
-                    <?php foreach ($conversations as $conversation): ?>
-
-                        <a
-                            href="/collabtower-app/dashboard/chat.php?id=<?= (int) $conversation['conversation_id'] ?>"
-                            class="flex items-center gap-4 px-6 py-5 hover:bg-gray-50 transition"
-                        >
-
-                            <div class="w-12 h-12 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-lg flex-shrink-0">
-
-                                <?= e(strtoupper(substr(
-                                    $conversation['full_name'],
-                                    0,
-                                    1
-                                ))) ?>
-
-                            </div>
-
-                            <div class="flex-1 min-w-0">
-
-                                <div class="flex flex-wrap items-center gap-2">
-
-                                    <h3 class="font-semibold text-gray-900 truncate">
-
-                                        <?= e(
-                                            $conversation['profile_name']
-                                            ?: $conversation['full_name']
-                                        ) ?>
-
-                                    </h3>
-
-                                    <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">
-                                        Mutual Match
-                                    </span>
-
-                                </div>
-
-                                <p class="text-xs text-gray-500 mt-1 capitalize">
-                                    <?= e($conversation['account_type']) ?>
-                                </p>
-
-                                <p class="text-sm text-gray-500 mt-2 truncate">
-
-                                    <?= !empty($conversation['latest_message'])
-                                        ? e($conversation['latest_message'])
-                                        : 'Start your conversation...' ?>
-
-                                </p>
-
-                            </div>
-
-                            <div class="flex flex-col items-end gap-2 flex-shrink-0">
-
-                                <?php if (!empty($conversation['latest_message_date'])): ?>
-
-                                    <span class="text-xs text-gray-400">
-                                        <?= date(
-                                            'M j, Y',
-                                            strtotime($conversation['latest_message_date'])
-                                        ) ?>
-                                    </span>
-
-                                <?php endif; ?>
-
-                                <?php if ((int) $conversation['unread_count'] > 0): ?>
-
-                                    <span class="bg-indigo-600 text-white text-xs font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center">
-                                        <?= (int) $conversation['unread_count'] ?>
-                                    </span>
-
-                                <?php endif; ?>
-
-                                <i class="fas fa-chevron-right text-gray-400 text-sm"></i>
-
-                            </div>
-
-                        </a>
-
-                    <?php endforeach; ?>
-
-                </div>
-
-            <?php endif; ?>
-
-        </div>
+        <?php endif; ?>
 
     </div>
 
-</section>
+    <!-- Inbox Information -->
+    <div class="flex items-center justify-center gap-2 text-xs text-slate-400 mt-6">
 
-<?php require_once __DIR__ . '/../includes/footer.php'; ?>
+        <i class="fas fa-shield-alt"></i>
+
+        Your conversations are private and only visible to matched participants.
+
+    </div>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const searchInput = document.getElementById('conversation-search');
+    const conversationRows = document.querySelectorAll('.conversation-row');
+    const noResults = document.getElementById('no-search-results');
+
+    if (!searchInput) {
+        return;
+    }
+
+    searchInput.addEventListener('input', function () {
+
+        const query = this.value.toLowerCase().trim();
+
+        let visibleCount = 0;
+
+        conversationRows.forEach(function (row) {
+
+            const searchText = row.dataset.search || '';
+
+            const matches = searchText.includes(query);
+
+            row.classList.toggle('hidden', !matches);
+
+            if (matches) {
+                visibleCount++;
+            }
+
+        });
+
+        if (noResults) {
+            noResults.classList.toggle(
+                'hidden',
+                visibleCount > 0
+            );
+        }
+
+    });
+
+});
+</script>
+
+<?php require_once __DIR__ . '/../includes/dashboard-footer.php'; ?>
